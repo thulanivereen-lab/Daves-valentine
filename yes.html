@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yes — My Heart</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    background: linear-gradient(135deg,#ffd1dc,#ffb6c1);
+    font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+    color:#fff;
+  }
+  .wrap{width:100%;max-width:1100px;padding:36px;display:flex;gap:28px;align-items:center;justify-content:center}
+  .video-card{width:720px;max-width:80vw;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.18);background:transparent}
+  video{width:100%;height:auto;display:block;object-fit:cover}
+  .overlay-btn{position:absolute;left:18px;top:18px;padding:8px 12px;background:rgba(255,255,255,0.95);color:#ff3b6b;border-radius:999px;border:0;cursor:pointer;font-weight:700;z-index:4}
+  .note{margin-top:12px;text-align:center;color:#fff;opacity:0.95}
+  .dream-msg{margin-top:18px;text-align:center;color:#fff;opacity:0.98;font-weight:700;font-size:clamp(18px,3.5vw,28px);text-shadow:0 6px 18px rgba(0,0,0,0.18);animation:fadeInUp 700ms ease both}
+  @keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @media (max-width:720px){ .video-card{width:92vw} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="video-card" id="video-card">
+      <button id="video-unmute" class="overlay-btn" style="display:none">Enable sound</button>
+      <video id="final-video" src="media/final.MOV" playsinline loop></video>
+    </div>
+  </div>
+  <div class="dream-msg">See you in my dreams, sweets ✨</div>
+  <div class="note">If playback with sound is blocked by your browser, tap <strong>Enable sound</strong>.</div>
+<script>
+(function(){
+  const v = document.getElementById('final-video');
+  const btn = document.getElementById('video-unmute');
+  if(!v) return;
+  // try to autoplay with sound
+  v.muted = false;
+  v.volume = 1;
+  v.play().then(()=>{
+    btn.style.display = 'none';
+  }).catch(()=>{
+    // browser blocked autoplay with audio, mute and try to play; show button to enable sound
+    v.muted = true;
+    v.play().catch(()=>{});
+    btn.style.display = 'inline-block';
+    btn.addEventListener('click', ()=>{
+      v.muted = false; v.volume = 1; v.play().catch(()=>{}); btn.style.display='none';
+    });
+  });
+  // ensure loop
+  v.addEventListener('ended', ()=>{ v.currentTime = 0; v.play().catch(()=>{}); });
+})();
+</script>
+</body>
+</html>

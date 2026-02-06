@@ -1,0 +1,371 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valentine</title>
+<style>
+  :root{
+    --bg: linear-gradient(135deg,#ffd1dc,#ffb6c1);
+    --accent:#ff6b81;
+    --button-bg:#fff;
+    --button-color:#333;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--bg);
+    font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+  }
+  .stage{
+    display:flex;
+    align-items:center;
+    gap:28px;
+    justify-content:center;
+    text-align:center;
+    max-width:95%;
+    width:1000px;
+    position:relative;
+  }
+  .stage .content{flex:1;min-width:280px}
+  .side-video{width:220px;flex:0 0 220px;border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,0.12);position:relative}
+  .side-video video{width:100%;height:auto;display:block;object-fit:cover}
+  .video-overlay{position:absolute;left:8px;top:8px;padding:8px 10px;background:rgba(255,255,255,0.96);color:#ff3b6b;border-radius:10px;border:0;cursor:pointer;font-weight:700;z-index:4;display:none}
+
+  .proposal-photo{
+    width:340px;
+    height:340px;
+    margin:0 auto 18px;
+    border-radius:14px;
+    overflow:visible; /* allow hearts to appear outside */
+    box-shadow:0 18px 40px rgba(0,0,0,0.12);
+    position:relative; /* keep photo on top */
+    z-index:2;
+  }
+  .proposal-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .hearts-layer{
+    position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1;
+  }
+
+  /* decorative animated hearts */
+  .heart{position:absolute;pointer-events:none;transform:rotate(-45deg);background:var(--accent);border-radius:2px;display:block;transition: transform 650ms cubic-bezier(.2,.8,.2,1), opacity 650ms ease;transform-origin:center center}
+  .heart::before,.heart::after{content:'';position:absolute;width:100%;height:100%;background:inherit;border-radius:50%}
+  .heart::before{top:-50%;left:0}
+  .heart::after{top:0;left:50%}
+  .heart{animation: float 3s ease-in-out infinite; opacity:0.95}
+  .heart.sparkle{animation: float 3s ease-in-out infinite, sparkle 2.6s ease-in-out infinite; filter:drop-shadow(0 8px 20px rgba(255,80,120,0.12));}
+
+  @keyframes float{
+    0%{transform:translateY(0) rotate(-45deg) scale(1);opacity:1}
+    50%{transform:translateY(-12px) rotate(-45deg) scale(1.08);opacity:0.95}
+    100%{transform:translateY(0) rotate(-45deg) scale(1);opacity:1}
+  }
+  @keyframes sparkle{
+    0%{opacity:0;filter:blur(0px)}
+    10%{opacity:1;filter:blur(0px)}
+    50%{opacity:0.9;filter:blur(1px)}
+    100%{opacity:0}
+  }
+  @media (max-width:480px){
+    .proposal-photo{width:260px;height:260px}
+  }
+
+  #proposal{
+    font-weight:700;
+    font-size: clamp(28px,6vw,64px);
+    color:#fff;
+    text-shadow:0 6px 20px rgba(0,0,0,0.15);
+    margin:0 0 24px;
+  }
+  .buttons{
+    display:flex;
+    gap:16px;
+    align-items:center;
+    justify-content:center;
+    position:relative; /* anchor */
+    height:48px;
+  }
+  button{
+    cursor:pointer;
+    border:0;
+    padding:12px 22px;
+    border-radius:8px;
+    background:var(--button-bg);
+    color:var(--button-color);
+    font-size:18px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.12);
+  }
+  #yes{
+    background:var(--accent);
+    color:#fff;
+  }
+  #no{
+    position:fixed;
+    /* initial placement will be set by script */
+    transition: left 600ms cubic-bezier(.22,.9,.35,1), top 600ms cubic-bezier(.22,.9,.35,1), transform 250ms ease;
+    will-change:left,top,transform;
+  }
+  #no.evade{transform:scale(1.05) rotate(-8deg);} 
+  @media (max-width:480px){
+    #proposal{font-size:28px}
+    button{padding:10px 16px}
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="content">
+      <div class="proposal-photo" id="proposal-photo">
+        <img src="images/IMG_0680.JPG" alt="Photo">
+      </div>
+      <h1 id="proposal">Will you be my Valentine?</h1>
+      <div class="buttons" id="buttons">
+        <button id="yes" onclick="onYes()">Yes</button>
+        <button id="no">No</button>
+      </div>
+    </div>
+    <aside class="side-video" id="side-video">
+      <video id="side-video-player" src="media/tempFile.mov" controls playsinline loop autoplay></video>
+      <button id="video-overlay" class="video-overlay" aria-label="Enable sound">Enable sound</button>
+    </aside> 
+  </div>
+
+<script>
+(function(){
+  const no = document.getElementById('no');
+  const yes = document.getElementById('yes');
+  const buttons = document.getElementById('buttons');
+
+  function placeNoAt(x,y){
+    no.style.left = x + 'px';
+    no.style.top = y + 'px';
+  }
+
+  function getRandomPosition(buffer = 20){
+    const vw = Math.max(document.documentElement.clientWidth, window.innerWidth || 0);
+    const vh = Math.max(document.documentElement.clientHeight, window.innerHeight || 0);
+    const rect = no.getBoundingClientRect();
+    const maxX = Math.max(0, vw - rect.width - buffer);
+    const maxY = Math.max(0, vh - rect.height - buffer);
+    const x = Math.floor(Math.random() * (maxX - buffer)) + buffer;
+    const y = Math.floor(Math.random() * (maxY - buffer)) + buffer;
+    return {x,y};
+  }
+
+  function moveNoRandom(){
+    const {x,y} = getRandomPosition(16);
+    placeNoAt(x,y);
+  }
+
+  function onYes(){
+    // navigate to the 'yes' page that shows the final video
+    window.location.href = 'yes.html';
+  }
+
+  // initial position: place No next to Yes (centered under question)
+  function placeNoNextToYes(){
+    const yRect = yes.getBoundingClientRect();
+    const stageRect = document.getElementById('stage').getBoundingClientRect();
+    // place to the right of the yes button if space; else to its left.
+    const x = Math.min(yRect.right + 18, window.innerWidth - 100);
+    const y = yRect.top;
+    placeNoAt(x,y);
+  }
+
+  // Evade on mouseenter or pointermove when pointer close
+  function evadeSoon(){
+    no.classList.add('evade');
+    moveNoRandom();
+    setTimeout(()=>no.classList.remove('evade'), 350);
+  }
+
+  // Start periodic movement
+  let intervalId = null;
+  function startMoving(){
+    if(intervalId) return;
+    intervalId = setInterval(moveNoRandom, 1400);
+  }
+  function stopMoving(){
+    if(intervalId){ clearInterval(intervalId); intervalId = null; }
+  }
+
+  // event listeners
+  no.addEventListener('mouseenter', evadeSoon);
+  no.addEventListener('pointerdown', evadeSoon); // touch devices
+  // make it extra evasive when cursor gets near: track pointermove
+  document.addEventListener('pointermove', (e) => {
+    const rect = no.getBoundingClientRect();
+    const dx = e.clientX - (rect.left + rect.width/2);
+    const dy = e.clientY - (rect.top + rect.height/2);
+    const dist = Math.hypot(dx,dy);
+    if(dist < 140){
+      // move away faster
+      evadeSoon();
+    }
+  });
+
+  // on load
+  window.addEventListener('load', () => {
+    placeNoNextToYes();
+    // start moving after short delay so initially it is visible
+    setTimeout(startMoving, 900);
+    // reposition on resize so it stays in viewport
+    window.addEventListener('resize', () => {
+      // if no is outside, reposition into viewport
+      const rect = no.getBoundingClientRect();
+      const vw = window.innerWidth, vh = window.innerHeight;
+      if(rect.right > vw || rect.bottom > vh){
+        moveNoRandom();
+      }
+    });
+  });
+
+  // expose onYes for inline use
+  window.onYes = onYes;
+
+})();
+</script>
+<script>
+(function(){
+  const photo = document.getElementById('proposal-photo');
+  const stage = document.getElementById('stage');
+  if(!photo || !stage) return;
+  // create (or reuse) a hearts layer that sits around the photo
+  let heartsLayer = document.getElementById('hearts-layer');
+  if(!heartsLayer){ heartsLayer = document.createElement('div'); heartsLayer.id = 'hearts-layer'; heartsLayer.className = 'hearts-layer'; stage.appendChild(heartsLayer); }
+
+  const HEART_COUNT = 16;
+  function placeHearts(){
+    heartsLayer.innerHTML = '';
+    const rect = photo.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top + rect.height/2;
+    const minR = Math.max(rect.width, rect.height)/2 + 18; // min radius outside photo
+    const maxR = minR + 120;
+    for(let i=0;i<HEART_COUNT;i++){
+      const h = document.createElement('span');
+      const isSparkle = Math.random() > 0.6;
+      h.className = 'heart' + (isSparkle ? ' sparkle' : '');
+      const size = Math.floor(8 + Math.random()*28);
+      h.style.width = size + 'px';
+      h.style.height = size + 'px';
+      const angle = Math.random() * Math.PI * 2;
+      const r = minR + Math.random() * (maxR - minR);
+      const x = Math.round(cx + Math.cos(angle) * r - size/2) - stageRect.left;
+      const y = Math.round(cy + Math.sin(angle) * r - size/2) - stageRect.top;
+      h.style.left = x + 'px';
+      h.style.top = y + 'px';
+      h.style.animationDuration = (2 + Math.random()*2.5) + 's';
+      h.style.animationDelay = (Math.random()*2) + 's';
+      heartsLayer.appendChild(h);
+    }
+  }
+
+  placeHearts();
+  window.addEventListener('resize', placeHearts);
+})();
+</script> 
+<script>
+(function(){
+  const photo = document.getElementById('proposal-photo');
+  if(!photo) return;
+
+  function burstHearts(){
+    const heartsLayer = document.getElementById('hearts-layer');
+    const hearts = heartsLayer ? heartsLayer.querySelectorAll('.heart') : [];
+    hearts.forEach(h => {
+      // pause float motion
+      h.style.animationPlayState = 'paused';
+      // compute random direction and distance
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 50 + Math.random() * 180; // px
+      const dx = Math.round(Math.cos(angle) * dist);
+      const dy = Math.round(Math.sin(angle) * dist);
+      // apply burst transform + fade
+      h.style.transform = `translate(${dx}px, ${dy}px) rotate(-45deg) scale(1.4)`;
+      h.style.opacity = '0';
+    });
+
+    // restore after burst
+    setTimeout(()=>{
+      hearts.forEach(h => {
+        h.style.transition = 'transform 650ms cubic-bezier(.2,.8,.2,1), opacity 650ms ease';
+        h.style.transform = '';
+        h.style.opacity = '';
+        // restart float animation after a short delay so it doesn't re-burst immediately
+        setTimeout(()=>{ h.style.animationPlayState = 'running'; h.style.transition = ''; }, 250);
+      });
+    }, 700);
+  }
+
+  // burst on hover or tap/click
+  photo.addEventListener('pointerenter', burstHearts);
+  photo.addEventListener('click', burstHearts);
+})();
+</script>
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  if(!stage) return;
+  // group existing content into a left column for clean layout
+  if(!stage.querySelector('.content')){
+    const content = document.createElement('div');
+    content.className = 'content';
+    const photo = document.getElementById('proposal-photo');
+    const heading = document.getElementById('proposal');
+    const buttons = document.getElementById('buttons');
+    if(photo) content.appendChild(photo);
+    if(heading) content.appendChild(heading);
+    if(buttons) content.appendChild(buttons);
+    stage.insertBefore(content, stage.firstChild);
+  }
+
+  // append side video if missing
+  if(!document.getElementById('side-video')){
+    const aside = document.createElement('aside');
+    aside.className = 'side-video';
+    aside.id = 'side-video';
+    const vid = document.createElement('video');
+    vid.id = 'side-video-player';
+    vid.src = 'media/tempFile.mov';
+    vid.controls = true;
+    vid.playsInline = true;
+    vid.muted = false; // try to play with sound
+    vid.loop = true;
+    vid.autoplay = true;
+    aside.appendChild(vid);
+    const overlay = document.createElement('button');
+    overlay.id = 'video-overlay';
+    overlay.className = 'video-overlay';
+    overlay.textContent = 'Enable sound';
+    overlay.style.display = 'none';
+    overlay.addEventListener('click', ()=>{ vid.muted = false; vid.volume = 1; vid.play().catch(()=>{}); overlay.style.display='none'; });
+    aside.appendChild(overlay);
+    stage.appendChild(aside);
+  }
+
+  // reposition hearts now that layout changed
+  setTimeout(()=>window.dispatchEvent(new Event('resize')),120);
+  // ensure the side video actually plays and loops reliably (try to play with sound; fall back to overlay if blocked)
+  setTimeout(()=>{
+    const v = document.getElementById('side-video-player');
+    const overlay = document.getElementById('video-overlay');
+    if(v){
+      v.muted = false;
+      v.volume = 1;
+      v.loop = true;
+      v.play().then(()=>{ if(overlay) overlay.style.display = 'none'; }).catch(()=>{
+        if(overlay){ overlay.style.display = 'block'; overlay.addEventListener('click', ()=>{ v.muted = false; v.volume = 1; v.play().catch(()=>{}); overlay.style.display='none'; }); }
+      });
+      v.addEventListener('ended', ()=>{ v.currentTime = 0; v.play().catch(()=>{}); });
+    }
+  }, 250);
+})();
+</script>
+</body>
+</html>
