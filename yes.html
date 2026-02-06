@@ -18,6 +18,8 @@
   .overlay-btn{position:absolute;left:18px;top:18px;padding:8px 12px;background:rgba(255,255,255,0.95);color:#ff3b6b;border-radius:999px;border:0;cursor:pointer;font-weight:700;z-index:4}
   .note{margin-top:12px;text-align:center;color:#fff;opacity:0.95}
   .dream-msg{margin-top:18px;text-align:center;color:#fff;opacity:0.98;font-weight:700;font-size:clamp(18px,3.5vw,28px);text-shadow:0 6px 18px rgba(0,0,0,0.18);animation:fadeInUp 700ms ease both}
+  .plans-btn{margin-top:24px;padding:12px 24px;background:#fff;color:#ff3b6b;border:0;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.12);transition:transform 200ms,box-shadow 200ms}
+  .plans-btn:hover{transform:scale(1.05);box-shadow:0 12px 32px rgba(0,0,0,0.16)}
   @keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
   @media (max-width:720px){ .video-card{width:92vw} }
 </style>
@@ -30,6 +32,7 @@
     </div>
   </div>
   <div class="dream-msg">See you in my dreams, sweets ✨</div>
+  <button class="plans-btn" onclick="window.location.href='plans.html'">click me for valentines day plans</button>
   <div class="note">If playback with sound is blocked by your browser, tap <strong>Enable sound</strong>.</div>
 <script>
 (function(){
